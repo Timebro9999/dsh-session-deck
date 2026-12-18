@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.8 — clearer selection, more glass, and closing the activity view can't blank the sidebar
+
+- **Selected conversation is visibly deeper.** The shipped row now paints `13% label colour over the page
+  background` (hover 7%, selected hover 15%) instead of the same faint tone as hover; the pinned band,
+  pinned-project sub-rows and activity rows mirror the selection with a `.dsd-current` mark that follows the
+  shell's `aria-selected`. Mixing toward the theme's / label colour means light themes darken and dark
+  themes lighten automatically.
+- **More translucent glass.** The sidebar tint dropped from 94% / 92% to **84% light / 80% dark**, so the
+  macOS vibrancy blur shows through again while the hue stays the page background.
+- **Fixed: closing the activity view could leave the sidebar empty.** `syncListVisibility` cached the cell's
+  current inline `display` as its "default"; after a bundle reload a new instance could capture the old
+  instance's `none` and restore that forever. The cell is now driven only by the open/closed flag, and that
+  flag is shared across live instances (`window.__dshSessionDeckActivity`), so a reload while the view is
+  open keeps them in agreement. Disposal also removes the widget and panel headers it created.
+
 ## 0.2.7 — keep a little of the glass in the sidebar tint
 
 0.2.6 made the sidebar match the page background exactly, but at 100% opacity — no vibrancy left.

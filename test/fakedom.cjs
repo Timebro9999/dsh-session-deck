@@ -109,6 +109,9 @@ class FakeElement {
   getAttribute(key) {
     return Object.prototype.hasOwnProperty.call(this.attrs, key) ? this.attrs[key] : null;
   }
+  removeAttribute(key) {
+    delete this.attrs[key];
+  }
   addEventListener(type, handler) {
     if (!this.listeners[type]) this.listeners[type] = [];
     this.listeners[type].push(handler);
@@ -216,10 +219,17 @@ doc.querySelectorAll = (selector) => [
 doc.querySelector = (selector) => doc.querySelectorAll(selector)[0] || null;
 
 global.document = doc;
+const mutationObservers = [];
 global.MutationObserver = class {
-  observe() {}
-  disconnect() {}
+  constructor(callback) { this.callback = callback; this.active = true; mutationObservers.push(this); }
+  observe() { this.active = true; }
+  disconnect() { this.active = false; }
 };
+function flushMutations() {
+  for (const observer of mutationObservers.slice()) {
+    if (observer.active !== false && typeof observer.callback === 'function') observer.callback([]);
+  }
+}
 global.window = {
   localStorage: {
     getItem: (key) => (storage.has(key) ? storage.get(key) : null),
@@ -400,6 +410,7 @@ module.exports = {
   storage,
   local: global.window.localStorage,
   fire,
+  flushMutations,
   FakeElement,
   buildWorkspaceRow,
   buildPickerRow,

@@ -13,7 +13,7 @@ const path = require('node:path');
 const CLIENT = process.argv[2] || path.join(__dirname, '..', 'lib', 'client.js');
 
 const fake = require('./fakedom.cjs');
-const { doc, local, fire, buildWorkspaceRow, buildPickerRow, buildSidebar, buildSessionRow, flushFrames } = fake;
+const { doc, local, fire, buildWorkspaceRow, buildPickerRow, buildSidebar, buildSessionRow, flushFrames, flushMutations } = fake;
 
 /* --------------------------------------------------------------- surfaces -- */
 const sidebar = buildSidebar();
@@ -360,7 +360,7 @@ check(
 const styleText = doc.head.children[0].textContent || '';
 check(
   'the sidebar tint is the theme page background, translucent (no hard-wired blue, no accent wash)',
-  /--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 94%, transparent\) !important;/.test(styleText) &&
+  /--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 84%, transparent\) !important;/.test(styleText) &&
     /--dsw-specific-sidebar-wash-top: transparent !important;/.test(styleText) &&
     /--dsw-specific-sidebar-wash-bottom: transparent !important;/.test(styleText) &&
     /--dsw-specific-sidebar-wash-top-clear: transparent !important;/.test(styleText) &&
@@ -370,7 +370,7 @@ check(
 );
 check(
   'dark mode keeps its own translucent tint over the dark page background',
-  /body\[data-ds-dark-theme\] \{\s*(?:\/\*[\s\S]*?\*\/\s*)?--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 92%, transparent\) !important;/.test(styleText),
+  /body\[data-ds-dark-theme\] \{\s*(?:\/\*[\s\S]*?\*\/\s*)?--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 80%, transparent\) !important;/.test(styleText),
   'dark tint rule',
 );
 check(
@@ -754,6 +754,71 @@ flushFrames();
 check('the close button leaves the activity view', byClass(doc.body, 'dsd-activity') === undefined);
 check('and the browsing list comes back', sidebar.treeBody.style.display === '', String(sidebar.treeBody.style.display));
 
+/* Regression: after a bundle reload (new instance while the old one still has
+   the activity view open) the new instance must NOT capture the hidden cell's
+   display as its "default"; closing the view must always bring the list back. */
+fire(bell, 'click');
+flushFrames();
+const disposeReloadB = plugin.apply(ctx);
+flushFrames();
+check(
+  'a freshly mounted instance shares the open activity view (does not reveal the tree behind it)',
+  sidebar.treeBody.style.display === 'none' && Boolean(byClass(doc.body, 'dsd-activity')),
+  String(sidebar.treeBody.style.display),
+);
+fire(byClass(byClass(doc.body, 'dsd-activity'), 'dsd-pin-action'), 'click');
+flushFrames();
+check(
+  'after a reload, closing the activity view restores the browsing list (never captures "none")',
+  sidebar.treeBody.style.display === '',
+  String(sidebar.treeBody.style.display),
+);
+if (typeof disposeReloadB === 'function') disposeReloadB();
+for (const stale of doc.body.descendants().filter((node) => node.className.includes('dsd-activity'))) {
+  if (stale.parentNode) stale.parentNode.removeChild(stale);
+}
+flushFrames();
+
+/* Selected conversation: a visibly deeper tone than hover, on the shipped row
+   and mirrored onto our own pinned / activity rows. */
+sessionRow.row.setAttribute('aria-selected', 'true');
+flushMutations();
+flushFrames();
+const rowsForSession = (id) => doc.body.descendants().filter(
+  (node) => (node.className.includes('dsd-pin-row') || node.className.includes('dsd-activity-row')) &&
+    node.getAttribute('data-session-id') === id,
+);
+check(
+  'the shipped selected conversation row is restyled with a deeper tone',
+  /\[data-row-key\^="session:"\]\[aria-selected="true"\] \{\s*background-color: color-mix\(in srgb, var\(--dsw-alias-label-primary\) 13%, var\(--dsw-alias-bg-base\)\) !important;/.test(styleText),
+  'selected rule',
+);
+check(
+  'a row for another conversation is not marked current',
+  rowsForSession('s-beta').every((row) => !row.className.includes('dsd-current')),
+  rowsForSession('s-beta').map((row) => row.className).join(' | ') || '(none)',
+);
+fire(bell, 'click');
+flushFrames();
+check(
+  'our activity row for the selected conversation is marked current',
+  byClass(doc.body, 'dsd-activity') !== undefined &&
+    rowsForSession('s-alpha').length > 0 &&
+    rowsForSession('s-alpha').every((row) => row.className.includes('dsd-current')) &&
+    rowsForSession('s-alpha').every((row) => row.getAttribute('aria-current') === 'true'),
+  rowsForSession('s-alpha').map((row) => row.className).join(' | '),
+);
+fire(byClass(byClass(doc.body, 'dsd-activity'), 'dsd-pin-action'), 'click');
+flushFrames();
+sessionRow.row.removeAttribute('aria-selected');
+flushMutations();
+flushFrames();
+check(
+  'clearing the selection removes the current mark again',
+  rowsForSession('s-alpha').every((row) => !row.className.includes('dsd-current')),
+  rowsForSession('s-alpha').map((row) => row.className).join(' | '),
+);
+
 /* 13b. the 项目 section collapses the shipped list ----------------------- */
 const projectHead = byClass(byClass(doc.body, 'dsd-sections'), 'dsd-section-head') &&
   byClass(doc.body, 'dsd-sections').children.filter(
@@ -997,7 +1062,7 @@ check(
   const disposeStale = plugin.apply(ctx);
   check(
     'a re-mount refreshes a stale style tag instead of keeping the old CSS',
-    /--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 94%, transparent\)/.test(
+    /--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 84%, transparent\)/.test(
       doc.head.children[0].textContent || '',
     ),
     String(doc.head.children[0].textContent).slice(0, 60),
