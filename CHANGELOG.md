@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.6 — the sidebar is the page background
+
+On macOS the sidebar glass used a hard-wired cool-blue tint with a blue and a lavender wash, so a warm
+theme got a cool grey sidebar next to a warm page. The tint is now the active theme's page background
+itself (`--dsw-alias-bg-base`) and the coloured washes are off, so both sides measure the same pixel
+(249,249,247 on the current light theme). Dark mode uses the same rule and follows the dark page colour
+(`body[data-ds-dark-theme]`), so switching appearance keeps the two in step. Measured: at 94% tint the
+sidebar was still 3–4 levels darker than the page; only a full tint matches exactly, so the vibrancy blur
+no longer shows through — put the tint back in a `color-mix(… N%, transparent)` to trade that back.
+
+Also fixed while verifying live: after a bundle reload the old `<style>` tag stayed in effect (new CSS
+never arrived) and the 插件 header stacked up once per loaded instance. `injectStyles` now refreshes a
+stale tag and `renderPanelsSection` runs the same newest-wins `hideSiblings` dedupe as 置顶/组件.
+
 ## 0.2.5 — the 插件 header no longer disturbs the sidebar
 
 0.2.4 inserted the header as a **sibling of the plugin nav**, inside the React-rendered scroll area. React

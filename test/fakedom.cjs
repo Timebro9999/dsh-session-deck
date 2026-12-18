@@ -148,6 +148,13 @@ class FakeElement {
       if (value === null) return false;
       return attr[2] === '^=' ? value.startsWith(attr[3]) : value === attr[3];
     }
+    const tagAttr = selector.match(/^([a-z]+)\[([\w-]+)(\^=|=)"([^"]*)"\]$/);
+    if (tagAttr) {
+      if (this.tagName.toLowerCase() !== tagAttr[1]) return false;
+      const value = this.getAttribute(tagAttr[2]);
+      if (value === null) return false;
+      return tagAttr[3] === '^=' ? value.startsWith(tagAttr[4]) : value === tagAttr[4];
+    }
     const classAttr = selector.match(/^\[class\*="([^"]+)"\]$/);
     if (classAttr) return this.className.includes(classAttr[1]);
     const typed = selector.match(/^([a-z]+)\[class\*="([^"]+)"\]$/);
@@ -202,8 +209,11 @@ doc.defaultView = {
 };
 doc.addEventListener = FakeElement.prototype.addEventListener.bind(doc);
 doc.removeEventListener = FakeElement.prototype.removeEventListener.bind(doc);
-doc.querySelector = FakeElement.prototype.querySelector.bind(doc.body);
-doc.querySelectorAll = FakeElement.prototype.querySelectorAll.bind(doc.body);
+doc.querySelectorAll = (selector) => [
+  ...doc.head.querySelectorAll(selector),
+  ...doc.body.querySelectorAll(selector),
+];
+doc.querySelector = (selector) => doc.querySelectorAll(selector)[0] || null;
 
 global.document = doc;
 global.MutationObserver = class {

@@ -357,6 +357,22 @@ check(
   ) && /animation: dsd-spinner-spin 1\.5s linear infinite/.test(doc.head.children[0].textContent || ''),
   'style tag content',
 );
+const styleText = doc.head.children[0].textContent || '';
+check(
+  'the sidebar tint is the theme page background itself (no hard-wired blue, no accent wash)',
+  /--dsw-specific-sidebar-tint: var\(--dsw-alias-bg-base\) !important;/.test(styleText) &&
+    /--dsw-specific-sidebar-wash-top: transparent !important;/.test(styleText) &&
+    /--dsw-specific-sidebar-wash-bottom: transparent !important;/.test(styleText) &&
+    /--dsw-specific-sidebar-wash-top-clear: transparent !important;/.test(styleText) &&
+    /--dsw-specific-sidebar-wash-bottom-clear: transparent !important;/.test(styleText) &&
+    !/#7a9bf0|#8f89b8|--dsw-alias-state-business-primary\)/.test(styleText),
+  'sidebar glass tokens',
+);
+check(
+  'dark mode follows the dark page background with the same tint rule',
+  /body\[data-ds-dark-theme\] \{\s*(?:\/\*[\s\S]*?\*\/\s*)?--dsw-specific-sidebar-tint: var\(--dsw-alias-bg-base\) !important;/.test(styleText),
+  'dark tint rule',
+);
 check(
   'pin persisted',
   /"pinnedSessions":\[\{"id":"s-alpha"/.test(local.getItem('dsh-session-deck:v1') || ''),
@@ -923,6 +939,16 @@ check(
     .map((el) => el.className + ':' + String(el.style.display)).join(' | '),
 );
 check(
+  'exactly one 插件 header stays visible after a re-mount (no stacked headers)',
+  (() => {
+    const heads = sidebar.panelList.children.filter((el) => el.className.includes('dsd-nav-head'));
+    const visible = heads.filter((el) => el.style.display !== 'none');
+    return heads.length >= 1 && visible.length === 1;
+  })(),
+  sidebar.panelList.children.filter((el) => el.className.includes('dsd-nav-head'))
+    .map((el) => String(el.style.display)).join(' | ') || '(none)',
+);
+check(
   'a re-mount reclaims the previous painted icons',
   sidebar.list.descendants().filter((el) => el.className.includes('dsd-project-icon')).length ===
     sidebar.list.descendants().filter((el) => el.className.includes('dsd-project-icon')).length,
@@ -964,6 +990,19 @@ check(
     'a session without a readable record keeps its stamp only',
     byClass(rows[0], 'dsd-activity-preview') !== undefined,
   );
+
+  /* a new build must refresh the old build's <style> tag */
+  const styleTag = doc.head.children[0];
+  styleTag.textContent = '/* previous build */';
+  const disposeStale = plugin.apply(ctx);
+  check(
+    'a re-mount refreshes a stale style tag instead of keeping the old CSS',
+    /--dsw-specific-sidebar-tint: var\(--dsw-alias-bg-base\) !important/.test(
+      doc.head.children[0].textContent || '',
+    ),
+    String(doc.head.children[0].textContent).slice(0, 60),
+  );
+  if (typeof disposeStale === 'function') disposeStale();
 
   /* -------------------------------------------------------------- report -- */
   process.exit(printReport() === 0 ? 0 : 1);

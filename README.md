@@ -43,6 +43,7 @@ collapsible sections.**
 | **Project icons** | Replace a project's folder icon with any emoji — on the sidebar's project rows *and* in the directory picker. A Codex-style picker: recently used, category tabs, an icon grid, and reset. |
 | **One state everywhere** | Rename a conversation, finish a turn or change a project icon and every view follows: the pinned band and the activity view resolve each row against the live stores, and a working conversation shows the shell's own running ring. |
 | **Collapsible sections** | `插件` (the panel nav rows), `置顶`, `项目` (the shipped project list) and `组件` (the sidebar's bottom widgets) each collapse from their own header and remember their state. |
+| **Sidebar matches the theme** | On macOS the sidebar is painted with the same background colour as the page (`--dsw-alias-bg-base`) in light and dark, instead of the built-in cool-blue tint. |
 
 ## Sidebar anatomy
 
