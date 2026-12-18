@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.7 — keep a little of the glass in the sidebar tint
+
+0.2.6 made the sidebar match the page background exactly, but at 100% opacity — no vibrancy left.
+The tint is the page background again, now at **94% light / 92% dark** through a colour-mix with
+transparent, so the sidebar still sits within 3–4 levels of the page colour (249,249,247 vs about
+245,246,245) while the window's blur shows through. The blue / lavender washes stay off, and dark
+mode uses its own 92% tint over the dark `--dsw-alias-bg-base`.
+
 ## 0.2.6 — the sidebar is the page background
 
 On macOS the sidebar glass used a hard-wired cool-blue tint with a blue and a lavender wash, so a warm

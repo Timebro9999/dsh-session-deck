@@ -359,8 +359,8 @@ check(
 );
 const styleText = doc.head.children[0].textContent || '';
 check(
-  'the sidebar tint is the theme page background itself (no hard-wired blue, no accent wash)',
-  /--dsw-specific-sidebar-tint: var\(--dsw-alias-bg-base\) !important;/.test(styleText) &&
+  'the sidebar tint is the theme page background, translucent (no hard-wired blue, no accent wash)',
+  /--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 94%, transparent\) !important;/.test(styleText) &&
     /--dsw-specific-sidebar-wash-top: transparent !important;/.test(styleText) &&
     /--dsw-specific-sidebar-wash-bottom: transparent !important;/.test(styleText) &&
     /--dsw-specific-sidebar-wash-top-clear: transparent !important;/.test(styleText) &&
@@ -369,8 +369,8 @@ check(
   'sidebar glass tokens',
 );
 check(
-  'dark mode follows the dark page background with the same tint rule',
-  /body\[data-ds-dark-theme\] \{\s*(?:\/\*[\s\S]*?\*\/\s*)?--dsw-specific-sidebar-tint: var\(--dsw-alias-bg-base\) !important;/.test(styleText),
+  'dark mode keeps its own translucent tint over the dark page background',
+  /body\[data-ds-dark-theme\] \{\s*(?:\/\*[\s\S]*?\*\/\s*)?--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 92%, transparent\) !important;/.test(styleText),
   'dark tint rule',
 );
 check(
@@ -997,7 +997,7 @@ check(
   const disposeStale = plugin.apply(ctx);
   check(
     'a re-mount refreshes a stale style tag instead of keeping the old CSS',
-    /--dsw-specific-sidebar-tint: var\(--dsw-alias-bg-base\) !important/.test(
+    /--dsw-specific-sidebar-tint: color-mix\(in srgb, var\(--dsw-alias-bg-base\) 94%, transparent\)/.test(
       doc.head.children[0].textContent || '',
     ),
     String(doc.head.children[0].textContent).slice(0, 60),
